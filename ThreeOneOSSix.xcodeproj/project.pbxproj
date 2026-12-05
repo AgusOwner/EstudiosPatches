@@ -85,6 +85,7 @@
 		AAFF0003 /* KeyAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF0004; };
 		AAFF0005 /* LicenseGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF0006; };
 		AAFF000A /* BundledPatchSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF000B; };
+		AAFF00E1 /* PatchDropFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF00E2; };
 		AAFF0F01 /* Limpieza3105.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFF0F02; };
 		AAFF000C /* BundledPatches in Resources */ = {isa = PBXBuildFile; fileRef = AAFF000D; };
 		3105E20C /* GestaltPresets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105E10C; };
@@ -286,6 +287,7 @@
 		AAFF0004 /* KeyAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyAuthService.swift; sourceTree = "<group>"; };
 		AAFF0006 /* LicenseGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseGateView.swift; sourceTree = "<group>"; };
 		AAFF000B /* BundledPatchSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledPatchSeeder.swift; sourceTree = "<group>"; };
+		AAFF00E2 /* PatchDropFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatchDropFolder.swift; sourceTree = "<group>"; };
 		AAFF0F02 /* Limpieza3105.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Limpieza3105.swift; sourceTree = "<group>"; };
 		AAFF000D /* BundledPatches */ = {isa = PBXFileReference; lastKnownFileType = folder; path = BundledPatches; sourceTree = "<group>"; };
 		3105E10C /* GestaltPresets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestaltPresets.swift; sourceTree = "<group>"; };
@@ -562,6 +564,7 @@
 				AAFF0002 /* KeyAuthConfig.swift */,
 				AAFF0004 /* KeyAuthService.swift */,
 				AAFF000B /* BundledPatchSeeder.swift */,
+				AAFF00E2 /* PatchDropFolder.swift */,
 				AAFF0F02 /* Limpieza3105.swift */,
 				3105E10C /* GestaltPresets.swift */,
 				3106C0D4 /* MGCacheLayout.swift */,
@@ -774,6 +777,7 @@
 				AAFF0003,
 				AAFF0005,
 				AAFF000A,
+				AAFF00E1,
 				AAFF0F01,
 				3105E20C,
 				3105E20D,
