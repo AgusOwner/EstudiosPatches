@@ -12,6 +12,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
     case backup
     /// Se añade al final para no cambiar los rawValue ya guardados.
     case patches2
+    case patches3
 
     var id: Int { rawValue }
 }
@@ -29,6 +30,7 @@ extension AppSection {
         case .wallpapers: return "tab.wallpapers"
         case .backup: return "tab.backup"
         case .patches2: return "home.card.patches2"
+        case .patches3: return "home.card.patches3"
         }
     }
 
@@ -44,6 +46,7 @@ extension AppSection {
         case .wallpapers: return "photo.on.rectangle.angled"
         case .backup: return "externaldrive.badge.timemachine"
         case .patches2: return "bolt.fill"
+        case .patches3: return "tray.and.arrow.down.fill"
         }
     }
 }
@@ -114,7 +117,7 @@ struct FeatureVisibility: Equatable {
         // Barra visible: solo Patch Projects y PATCHES 2.0. Las demás secciones
         // (Features, Files, Search, Cleaner, Backup) siguen en el código pero ya
         // no se muestran en la barra.
-        [.installed, .patches2]
+        [.installed, .patches2, .patches3]
     }
 
     func isVisible(_ section: AppSection) -> Bool {

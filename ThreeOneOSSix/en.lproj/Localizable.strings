@@ -756,6 +756,7 @@
 "home.card.patches" = "Functions";
 "home.card.patches_detail" = "Create, import and apply .3106 patches";
 "home.card.patches2" = "Functions 2.0";
+"home.card.patches3" = "Functions 3.0";
 "home.card.patches2_detail" = "Fast apply/restore, no backup snapshot (3105-style)";
 "home.card.market" = "Repository Market";
 "home.card.market_detail" = "Browse new packages and updates";

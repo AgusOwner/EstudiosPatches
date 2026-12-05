@@ -2,7 +2,7 @@ import Foundation
 
 /// Carpeta de entrega de parches: todo archivo .3106/.3105 que el usuario deje
 /// en `Documents/Patches` (visible desde la app Archivos, AirDrop, etc.) se
-/// instala solo en la biblioteca, sin pasar por el botón "Importar".
+/// instala solo en la biblioteca de Functions 3.0, sin pasar por el botón "Importar".
 ///
 /// - Usa el mismo lector/instalador que el importador manual
 ///   (`PatchPackageCodec` + `PatchProjectLibrary.installImportedPackage`), así que
@@ -21,6 +21,7 @@ enum PatchDropFolder {
         switch namespace {
         case .primary: return "argent.patchdrop.processed_v1"
         case .fast: return "argent.patchdrop.processed_v1.fast"
+        case .drop: return "argent.patchdrop.processed_v1.drop"
         }
     }
 
@@ -44,7 +45,7 @@ enum PatchDropFolder {
 
     /// Devuelve cuántos paquetes se instalaron en esta pasada.
     @discardableResult
-    static func importPending(namespace: PatchLibraryNamespace = .primary) -> Int {
+    static func importPending(namespace: PatchLibraryNamespace = .drop) -> Int {
         guard let folder = folderURL() else { return 0 }
         let fileManager = FileManager.default
         guard let urls = try? fileManager.contentsOfDirectory(

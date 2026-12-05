@@ -756,6 +756,7 @@
 "home.card.patches" = "Chức năng";
 "home.card.patches_detail" = "Tạo, nhập và áp dụng bản vá .3106";
 "home.card.patches2" = "Functions 2.0";
+"home.card.patches3" = "Functions 3.0";
 "home.card.patches2_detail" = "Áp dụng/khôi phục nhanh, không sao lưu (kiểu 3105)";
 "home.card.market" = "Chợ nguồn";
 "home.card.market_detail" = "Duyệt gói mới và cập nhật";

@@ -41,6 +41,7 @@ enum BundledPatchSeeder {
         switch namespace {
         case .primary: return "argent.bundledpatches.seeded_v1"
         case .fast: return "argent.bundledpatches.seeded_v1.fast"
+        case .drop: return "argent.bundledpatches.seeded_v1.drop"
         }
     }
 
@@ -52,6 +53,7 @@ enum BundledPatchSeeder {
         switch namespace {
         case .primary: return "argent.bundledpatches.sizes_v1"
         case .fast: return "argent.bundledpatches.sizes_v1.fast"
+        case .drop: return "argent.bundledpatches.sizes_v1.drop"
         }
     }
 

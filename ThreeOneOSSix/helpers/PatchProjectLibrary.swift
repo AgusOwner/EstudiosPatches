@@ -52,11 +52,14 @@ struct PatchPasswordRequest: Identifiable {
 enum PatchLibraryNamespace: Equatable {
     case primary
     case fast
+    /// Functions 3.0: biblioteca alimentada por la carpeta Documents/Patches.
+    case drop
 
     var packageFolderName: String {
         switch self {
         case .primary: return "PatchProjects"
         case .fast: return "PatchProjects2"
+        case .drop: return "PatchProjects3"
         }
     }
 
@@ -64,11 +67,12 @@ enum PatchLibraryNamespace: Equatable {
         switch self {
         case .primary: return "Patches"
         case .fast: return "Patches2"
+        case .drop: return "Patches3"
         }
     }
 
     var usesVerifiedWrites: Bool {
-        self == .primary
+        self != .fast
     }
 }
 

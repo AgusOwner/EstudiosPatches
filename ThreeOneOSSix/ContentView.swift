@@ -7,6 +7,7 @@ struct ContentView: View {
     @EnvironmentObject private var patchDraftCoordinator: PatchDraftCoordinator
     @EnvironmentObject private var patchStore: PatchProjectStore
     let patchStoreFast: PatchProjectStore
+    let patchStoreDrop: PatchProjectStore
     @EnvironmentObject private var repositoryStore: PackageRepositoryStore
     @State private var tabNavigation: AppTabNavigationState
     @State private var showSettings = false
@@ -16,8 +17,9 @@ struct ContentView: View {
     @StateObject private var scanCoordinator = ScanCoordinator()
     @EnvironmentObject private var appState: AppState
 
-    init(patchStoreFast: PatchProjectStore) {
+    init(patchStoreFast: PatchProjectStore, patchStoreDrop: PatchProjectStore) {
         self.patchStoreFast = patchStoreFast
+        self.patchStoreDrop = patchStoreDrop
 #if targetEnvironment(simulator)
         let arguments = ProcessInfo.processInfo.arguments
         let initialTab: Int
@@ -229,6 +231,14 @@ struct ContentView: View {
                 navigationTitleOverride: language.text("home.card.patches2")
             )
             .environmentObject(patchStoreFast)
+        case .patches3:
+            PatchProjectsView(
+                onOpenSettings: openSettings,
+                onOpenLogs: openLogs,
+                namespace: .drop,
+                navigationTitleOverride: language.text("home.card.patches3")
+            )
+            .environmentObject(patchStoreDrop)
         case .wallpapers:
             WallpaperLabView(
                 onOpenSettings: openSettings,

@@ -738,6 +738,7 @@
 "home.card.patches" = "기능";
 "home.card.patches_detail" = ".3106 패치 생성, 가져오기 및 적용";
 "home.card.patches2" = "Functions 2.0";
+"home.card.patches3" = "Functions 3.0";
 "home.card.patches2_detail" = "빠른 적용/복원, 백업 스냅샷 없음 (3105 방식)";
 "home.card.market" = "저장소 마켓";
 "home.card.market_detail" = "새 패키지 및 업데이트 탐색";

@@ -756,6 +756,7 @@
 "home.card.patches" = "功能";
 "home.card.patches_detail" = "创建、导入与应用 .3106 补丁";
 "home.card.patches2" = "Functions 2.0";
+"home.card.patches3" = "Functions 3.0";
 "home.card.patches2_detail" = "快速应用/恢复，无备份快照（3105 方式）";
 "home.card.market" = "仓库市场";
 "home.card.market_detail" = "浏览新软件包与更新";

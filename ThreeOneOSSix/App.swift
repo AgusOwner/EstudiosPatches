@@ -12,6 +12,7 @@ struct ThreeOneOSSixApp: App {
     // safety writes (see PatchLibraryNamespace). Kept as its own object so
     // the two installed-patches lists never mix.
     @StateObject private var patchStoreFast = PatchProjectStore(namespace: .fast)
+    @StateObject private var patchStoreDrop = PatchProjectStore(namespace: .drop)
     @StateObject private var repositoryStore = PackageRepositoryStore()
     @StateObject private var migrationTaskCenter = MigrationTaskCenter()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
@@ -110,10 +111,7 @@ struct ThreeOneOSSixApp: App {
     /// AirDrop...). Se llama al arrancar y cada vez que la app vuelve a primer plano.
     private func importDroppedPatches() {
         if PatchDropFolder.importPending() > 0 {
-            patchStore.reload()
-        }
-        if PatchDropFolder.importPending(namespace: .fast) > 0 {
-            patchStoreFast.reload()
+            patchStoreDrop.reload()
         }
     }
 
@@ -163,7 +161,7 @@ struct ThreeOneOSSixApp: App {
         WindowGroup {
             ZStack {
                 if isLicensed {
-                ContentView(patchStoreFast: patchStoreFast)
+                ContentView(patchStoreFast: patchStoreFast, patchStoreDrop: patchStoreDrop)
                     .environmentObject(appState)
                     .environmentObject(patchDraftCoordinator)
                     .environmentObject(fileOperationCoordinator)
