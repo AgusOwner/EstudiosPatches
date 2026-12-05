@@ -97,12 +97,24 @@ struct ThreeOneOSSixApp: App {
         if installedCountFast > 0 {
             patchStoreFast.reload()
         }
+        importDroppedPatches()
         if !showOnboarding {
             appState.detectSupport()
             checkForUpdate()
         }
         migrationTaskCenter.refreshPendingResumes()
         importSharedConfigPackages()
+    }
+
+    /// Instala los .3106/.3105 que el usuario dejó en Documents/Patches (Archivos,
+    /// AirDrop...). Se llama al arrancar y cada vez que la app vuelve a primer plano.
+    private func importDroppedPatches() {
+        if PatchDropFolder.importPending() > 0 {
+            patchStore.reload()
+        }
+        if PatchDropFolder.importPending(namespace: .fast) > 0 {
+            patchStoreFast.reload()
+        }
     }
 
     /// Vuelve a validar la licencia con KeyAuth. Si venció, la pausaron o la
@@ -237,6 +249,7 @@ struct ThreeOneOSSixApp: App {
             }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { recheckLicense() }
+                if phase == .active, isLicensed { importDroppedPatches() }
                 guard phase == .active, !showOnboarding else { return }
                 appState.detectSupport()
                 // 3.2.4: also probe for updates on foreground switches —
