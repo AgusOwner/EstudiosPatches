@@ -1,0 +1,226 @@
+import Foundation
+
+/// Instala automáticamente los paquetes .3106/.3105 incluidos en el bundle de
+/// la app dentro de PatchProjects/, para que aparezcan solos en la pestaña
+/// Installed sin que el usuario tenga que importarlos a mano.
+///
+/// Para agregar paquetes preinstalados, poné los archivos .3106 o .3105 en la
+/// carpeta BundledPatches/ de la raíz del proyecto (folder reference azul, ya
+/// incluida en Copy Bundle Resources). No hace falta tocar el pbxproj para
+/// cada archivo nuevo.
+///
+/// Es idempotente y se puede llamar en cada arranque: solo copia lo que falta
+/// o lo que cambió de tamaño, así que los paquetes nuevos de una build nueva
+/// aparecen sin reinstalar la app. Si una build trae otra versión de un paquete
+/// que ya se había sembrado y el usuario no tocó su copia, se actualiza sola.
+///
+/// Si el usuario borra un paquete preinstalado desde "Installed", NO vuelve a
+/// aparecer solo (hay una marca en UserDefaults que recuerda qué ya se
+/// sembró, independiente de si el archivo sigue en PatchProjects/). Solo
+/// reaparece si: (a) desinstala y reinstala la app, o (b) una build nueva
+/// trae una versión distinta (otro tamaño) del mismo archivo.
+enum BundledPatchSeeder {
+
+    private static let folderName = "BundledPatches"
+    private static let packageExtensions: Set<String> = ["3106", "3105"]
+    private static let maximumDepth = 2
+
+    /// Marca persistente (UserDefaults, no se borra al eliminar un parche) de
+    /// qué paquetes del bundle ya se sembraron alguna vez. Es lo que evita que
+    /// un paquete preinstalado reaparezca solo porque el usuario lo borró —
+    /// solo vuelve a aparecer si la app se desinstala y se reinstala (lo cual
+    /// borra UserDefaults junto con todo lo demás) o si la build trae una
+    /// versión nueva del mismo archivo (tamaño distinto → identificador
+    /// distinto → se trata como un paquete nuevo).
+    ///
+    /// Cada namespace (Patch Projects normal vs. PATCHES 2.0) tiene su propia
+    /// marca, así que instalar/borrar en uno no afecta el estado "ya
+    /// sembrado" del otro — son dos bibliotecas de instalados totalmente
+    /// independientes aunque arranquen de los mismos archivos del bundle.
+    private static func seededMarkerKey(for namespace: PatchLibraryNamespace) -> String {
+        switch namespace {
+        case .primary: return "argent.bundledpatches.seeded_v1"
+        case .fast: return "argent.bundledpatches.seeded_v1.fast"
+        }
+    }
+
+    /// Tamaño con el que se sembró cada paquete del bundle (nombre → bytes). Sirve
+    /// para saber si la copia instalada sigue SIN tocar: solo entonces una build
+    /// nueva puede reemplazarla por la versión nueva del mismo archivo. Si el
+    /// usuario editó su copia (el tamaño ya no coincide), no se pisa.
+    private static func seededSizesKey(for namespace: PatchLibraryNamespace) -> String {
+        switch namespace {
+        case .primary: return "argent.bundledpatches.sizes_v1"
+        case .fast: return "argent.bundledpatches.sizes_v1.fast"
+        }
+    }
+
+    /// Devuelve cuántos paquetes se instalaron en esta pasada.
+    @discardableResult
+    static func seedIfNeeded(namespace: PatchLibraryNamespace = .primary) -> Int {
+        let sources = bundledPackages()
+        guard !sources.isEmpty else {
+            log("seeder: no bundled packages found in the app bundle")
+            return 0
+        }
+        guard let root = try? PatchProjectLibrary.packageRootURL(namespace: namespace) else {
+            log("seeder: patch package root unavailable")
+            return 0
+        }
+
+        let seededMarkerKey = seededMarkerKey(for: namespace)
+        var seeded = Set(UserDefaults.standard.stringArray(forKey: seededMarkerKey) ?? [])
+        var installed = 0
+        var markerChanged = false
+        let sizesKey = seededSizesKey(for: namespace)
+        var sizes = (UserDefaults.standard.dictionary(forKey: sizesKey) as? [String: Int]) ?? [:]
+        var sizesChanged = false
+
+        for source in sources {
+            let name = source.lastPathComponent
+            let identifier = seedIdentifier(for: source)
+
+            // Ya se sembró esta misma versión de este paquete antes, aunque el
+            // usuario lo haya borrado después. No reinstalarlo solo porque
+            // ya no esté en PatchProjects/ — eso sería deshacer su borrado.
+            guard !seeded.contains(identifier) else { continue }
+
+            let destination = root.appendingPathComponent(name)
+            let sourceSize = fileSize(source) ?? -1
+            if FileManager.default.fileExists(atPath: destination.path) {
+                let installedSize = fileSize(destination) ?? -1
+                if let recorded = sizes[name], recorded == installedSize, installedSize != sourceSize {
+                    // La copia instalada es la que sembramos y nadie la tocó, y
+                    // esta build trae otra versión del mismo archivo: se actualiza.
+                    // Se copia a un archivo temporal oculto y se intercambia, así
+                    // nunca queda el paquete a medias.
+                    let temp = root.appendingPathComponent(".\(name).seeding")
+                    do {
+                        try? FileManager.default.removeItem(at: temp)
+                        try FileManager.default.copyItem(at: source, to: temp)
+                        _ = try FileManager.default.replaceItemAt(destination, withItemAt: temp)
+                        installed += 1
+                        sizes[name] = sourceSize
+                        sizesChanged = true
+                        seeded.insert(identifier)
+                        markerChanged = true
+                        log("seeder: updated \(name)")
+                        markAsAuthorCopyIfPossible(destination, namespace: namespace)
+                    } catch {
+                        try? FileManager.default.removeItem(at: temp)
+                        log("seeder: failed to update \(name) — \(error.localizedDescription)")
+                    }
+                    continue
+                }
+                // Ya está instalado (p. ej. de una corrida parcial anterior,
+                // antes de que existiera esta marca) o es una copia que el
+                // usuario cambió. No lo tocamos, solo registramos que ya quedó
+                // cubierto. Si es idéntico al del bundle, se anota su tamaño
+                // para poder actualizarlo en builds futuras.
+                if sizes[name] == nil, installedSize == sourceSize {
+                    sizes[name] = sourceSize
+                    sizesChanged = true
+                }
+                seeded.insert(identifier)
+                markerChanged = true
+                continue
+            }
+
+            do {
+                try FileManager.default.copyItem(at: source, to: destination)
+                installed += 1
+                seeded.insert(identifier)
+                markerChanged = true
+                sizes[name] = sourceSize
+                sizesChanged = true
+                log("seeder: installed \(name)")
+                markAsAuthorCopyIfPossible(destination, namespace: namespace)
+            } catch {
+                log("seeder: failed to install \(name) — \(error.localizedDescription)")
+            }
+        }
+
+        if markerChanged {
+            UserDefaults.standard.set(Array(seeded), forKey: seededMarkerKey)
+        }
+        if sizesChanged {
+            UserDefaults.standard.set(sizes, forKey: sizesKey)
+        }
+        if installed > 0 {
+            log("seeder: \(installed) bundled package(s) installed")
+        }
+        return installed
+    }
+
+    /// Identifica una versión concreta de un paquete del bundle por nombre +
+    /// tamaño, para distinguir "ya lo sembré antes" de "esta build trae una
+    /// versión nueva de este mismo archivo".
+    private static func seedIdentifier(for url: URL) -> String {
+        "\(url.lastPathComponent)#\(fileSize(url) ?? -1)"
+    }
+
+    private static func markAsAuthorCopyIfPossible(_ url: URL, namespace: PatchLibraryNamespace) {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let summary = try? PatchPackageCodec.inspect(data) else { return }
+        try? PatchProjectLibrary.markAsAuthorCopy(packageID: summary.packageID, namespace: namespace)
+    }
+
+    private static func bundledPackages() -> [URL] {
+        var results: [URL] = []
+        var seen = Set<String>()
+        for directory in candidateDirectories() {
+            for url in packages(in: directory) where seen.insert(url.lastPathComponent).inserted {
+                results.append(url)
+            }
+        }
+        return results
+    }
+
+    /// El folder reference se copia a la raíz del .app. Se cubren también
+    /// variantes por si el recurso queda aplanado en la raíz del bundle.
+    private static func candidateDirectories() -> [URL] {
+        let bundles = [Bundle.main.resourceURL, Bundle.main.bundleURL].compactMap { $0 }
+        var directories: [URL] = []
+        for bundle in bundles {
+            let nested = bundle.appendingPathComponent(folderName, isDirectory: true)
+            if isDirectory(nested) { directories.append(nested) }
+            if isDirectory(bundle) { directories.append(bundle) }
+        }
+        return directories
+    }
+
+    private static func packages(in directory: URL) -> [URL] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
+
+        let baseDepth = directory.standardizedFileURL.pathComponents.count
+        var results: [URL] = []
+
+        for case let url as URL in enumerator {
+            let depth = url.standardizedFileURL.pathComponents.count - baseDepth
+            guard depth <= maximumDepth else {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard packageExtensions.contains(url.pathExtension.lowercased()),
+                  isFile(url) else { continue }
+            results.append(url)
+        }
+        return results
+    }
+
+    private static func fileSize(_ url: URL) -> Int? {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+    }
+
+    private static func isFile(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+}

@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.swift text diff=swift
+*.m text
+*.h text
+*.c text
+*.plist text
+*.strings text
+*.pbxproj text
+*.yml text
+*.yaml text
+*.md text
+*.png binary
+*.car binary
+*.ipa binary
+
+# Paquetes de patch: binarios, nunca convertir saltos de línea.
+*.3105 binary
+*.3106 binary

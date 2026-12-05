@@ -1,0 +1,57 @@
+name: Revisar patches subidos
+
+# Cada vez que se sube algo a BundledPatches/ se comprueba que cada archivo sea un
+# paquete de patch que la app pueda cargar (exportado por la propia app). Si alguno no
+# lo es, esta revisión sale en rojo y explica cuál y por qué. No bloquea nada.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "BundledPatches/**"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar paquetes
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          folder = "BundledPatches"
+          magic = b"3105PATCH\0"
+          exts = (".3105", ".3106")
+          bad = []
+          good = []
+          stems = {}
+          for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+              full = os.path.join(folder, f)
+              if f.startswith(".") or not os.path.isfile(full):
+                  continue
+              if not f.lower().endswith(exts):
+                  bad.append((f, "la extensión debe ser .3105 o .3106"))
+                  continue
+              stem = os.path.splitext(f)[0]
+              if "|" in stem:
+                  bad.append((f, 'el nombre no puede llevar el símbolo "|"'))
+                  continue
+              if stem.lower() in stems:
+                  bad.append((f, f'ya existe otro archivo llamado "{stem}" ({stems[stem.lower()]})'))
+                  continue
+              with open(full, "rb") as fh:
+                  head = fh.read(len(magic))
+              if head != magic:
+                  kind = "es un archivo de texto/código, no un paquete exportado por la app" if head[:2] in (b"//", b"im", b"#!", b"{\n", b"{ ") or all(32 <= c < 127 or c in (9, 10, 13) for c in head) else "no es un paquete exportado por la app"
+                  bad.append((f, kind + ". Créalo en la app con New Patch y usa Exportar"))
+                  continue
+              stems[stem.lower()] = f
+              good.append(f)
+          print("Paquetes válidos:", ", ".join(good) if good else "(ninguno)")
+          for f, why in bad:
+              print(f"::error file={folder}/{f}::{f}: {why}")
+          if bad:
+              sys.exit("Hay archivos en BundledPatches que la app NO cargará (ver errores arriba).")
+          print("OK: todos los archivos son paquetes válidos")
+          PY
